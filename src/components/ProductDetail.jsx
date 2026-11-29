@@ -7,6 +7,7 @@ import { getFinalPrice, hasDiscount, formatPrice } from '../lib/pricing'
 import ProductCard from './ProductCard'
 import { supabase } from '../lib/supabase'
 import { fetchApprovedReviews, getReviewStats } from '../lib/reviews'
+import { explainError } from '../lib/errorMessages'
 
 function Breadcrumbs({ product, onHome, onCollectionNavigate }) {
   return (
@@ -149,7 +150,7 @@ function ProductReviewsSection({ product }) {
     const { error } = await supabase.from('reviews').insert(payload)
     if (error) {
       setStatus('error')
-      setMessage('Ulasan belum bisa dikirim. Coba lagi nanti.')
+      setMessage(explainError(error, 'Ulasan belum bisa dikirim. Coba lagi nanti.'))
       return
     }
     setStatus('success')

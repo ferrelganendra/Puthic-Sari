@@ -4,6 +4,7 @@ import { FaWhatsapp } from 'react-icons/fa'
 import { useWishlist } from '../context/WishlistContext'
 import { supabase } from '../lib/supabase'
 import { fetchApprovedReviews, getReviewStats } from '../lib/reviews'
+import { explainError } from '../lib/errorMessages'
 
 const WHATSAPP_PHONE = '6285117606161'
 const WHATSAPP_MSG = encodeURIComponent('Halo Puthic Sari, saya ingin bertanya tentang produk Anda.')
@@ -48,7 +49,7 @@ function WriteReviewForm({ onSubmitted, onCancel }) {
     const { error } = await supabase.from('reviews').insert(payload)
     if (error) {
       setStatus('error')
-      setMessage('Ulasan belum bisa dikirim. Coba lagi nanti.')
+      setMessage(explainError(error, 'Ulasan belum bisa dikirim. Coba lagi nanti.'))
       return
     }
     setStatus('success')

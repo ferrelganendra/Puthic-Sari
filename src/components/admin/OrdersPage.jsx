@@ -3,7 +3,7 @@ import { HiOutlineRefresh, HiOutlineSearch, HiOutlineChevronRight } from 'react-
 import { FaWhatsapp, FaBox, FaFileDownload, FaTruck, FaBan, FaTrashAlt } from 'react-icons/fa'
 import { supabase } from '../../lib/supabase'
 import { formatPrice } from '../../lib/pricing'
-import { explainError } from '../../lib/errorMessages'
+import { explainError, explainErrorAsync } from '../../lib/errorMessages'
 
 const STATUS_LABEL = {
  pending_payment: 'Menunggu Bayar',
@@ -246,14 +246,19 @@ export default function OrdersPage() {
   if (!window.confirm('Buat shipment untuk order ini?')) return
   setActionLoading(`shipment-${orderId}`)
   try {
-   const { data, error: fnErr } = await supabase.functions.invoke('manual-shipment', { body: { orderId } })
-    if (fnErr) throw new Error(data?.error || fnErr.message || 'Gagal membuat shipment.')
+   const { data: { session }, error: sessionErr } = await supabase.auth.getSession()
+   if (sessionErr || !session?.access_token) throw new Error('Sesi admin habis. Login ulang, lalu coba lagi.')
+   const { data, error: fnErr } = await supabase.functions.invoke('manual-shipment', {
+    body: { orderId },
+    headers: { Authorization: `Bearer ${session.access_token}` },
+   })
+    if (fnErr) throw fnErr
     if (!data.success) throw new Error(data.error)
     let msg = 'Shipment berhasil dibuat! Waybill: ' + (data.shipment?.waybillId || '-')
     if (data.shipment?.priceNote) msg += '\n\n' + data.shipment.priceNote
     alert(msg)
    fetchOrders()
-   } catch (err) { alert(explainError(err, 'Shipment belum bisa dibuat. Cek status order, alamat, kurir, dan saldo Biteship.')) }
+   } catch (err) { alert(await explainErrorAsync(err, 'Shipment belum bisa dibuat. Cek status order, alamat, kurir, dan saldo Biteship.')) }
 
   finally { setActionLoading(null) }
  }
@@ -270,7 +275,7 @@ export default function OrdersPage() {
      alert(`${label.message}\n\nResi: ${data.waybillId || '-'}\nOrder Biteship: ${data.biteshipOrderId || '-'}\nOrder Website: ${data.orderNumber || '-'}`)
     } else if (label.url) window.open(label.url, '_blank')
     else alert('Label resmi hanya tersedia dari dashboard Biteship. Buka dashboard Biteship, pilih pesanan, lalu klik Print Orders atau Download Label.')
-   } catch (err) { alert(explainError(err, 'Label belum bisa diambil. Pastikan shipment sudah dibuat, lalu coba lagi.')) }
+   } catch (err) { alert(await explainErrorAsync(err, 'Label belum bisa diambil. Pastikan shipment sudah dibuat, lalu coba lagi.')) }
 
   finally { setActionLoading(null) }
  }
@@ -282,7 +287,7 @@ export default function OrdersPage() {
    if (fnErr) throw fnErr
    if (!data.success) throw new Error(data.error)
    alert(data.pickup?.test_mode ? (data.pickup.message || 'Mode test.') : 'Pickup berhasil dijadwalkan!')
-   } catch (err) { alert(explainError(err, 'Pickup belum bisa dijadwalkan. Cek shipment dan jadwal pickup di Biteship.')) }
+   } catch (err) { alert(await explainErrorAsync(err, 'Pickup belum bisa dijadwalkan. Cek shipment dan jadwal pickup di Biteship.')) }
 
   finally { setActionLoading(null) }
  }
