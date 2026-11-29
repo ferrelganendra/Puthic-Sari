@@ -21,13 +21,12 @@ export async function getUserId(req: Request) {
   const supabase = createClient(
     requireEnv('SUPABASE_URL'),
     requireEnv('SUPABASE_ANON_KEY'),
-    {
-      global: { headers: { authorization: authHeader } },
-      auth: { persistSession: false, autoRefreshToken: false },
-    },
+    { auth: { persistSession: false, autoRefreshToken: false } },
   )
 
-  const { data } = await supabase.auth.getUser()
+  const { data } = await supabase.auth.getUser(
+    authHeader.replace(/^Bearer\s+/i, ''),
+  )
   return data.user?.id || null
 }
 
@@ -38,13 +37,12 @@ export async function getUser(req: Request) {
   const supabase = createClient(
     requireEnv('SUPABASE_URL'),
     requireEnv('SUPABASE_ANON_KEY'),
-    {
-      global: { headers: { authorization: authHeader } },
-      auth: { persistSession: false, autoRefreshToken: false },
-    },
+    { auth: { persistSession: false, autoRefreshToken: false } },
   )
 
-  const { data } = await supabase.auth.getUser()
+  const { data } = await supabase.auth.getUser(
+    authHeader.replace(/^Bearer\s+/i, ''),
+  )
   return data.user || null
 }
 
